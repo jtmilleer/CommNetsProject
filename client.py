@@ -1,5 +1,8 @@
 import socket
 import sys
+import queue
+import threading
+import json
 
 
 def main(host, port):
@@ -18,3 +21,29 @@ if __name__ == "__main__":
     port = int(sys.argv[1])
     host = sys.argv[2] if len(sys.argv) > 2 else "localhost"
     main(host, port)
+
+class ServerConnection:
+    def __init__ (self,host,port):
+        self._sock = socket.create_connection((host,port))
+        self._queue = queue.Queue()
+        self._reader = threading.Thread(target=self._read_loop, daemon=True)
+        self._reader.start()
+
+    def _read_loop(self):
+       for line in self._sock.makefile("r"):
+           self._queue.put(json.loads(line))
+           
+
+    def send(self,msg):
+        self._sock.sendall((json.dumps(msg) + "\n").encode())
+
+    def receive(self):
+        incoming_messages = []
+        while True:
+            try:
+                incoming_messages.append(self._queue.get_nowait())
+            except queue.Empty:
+                return incoming_messages
+
+    def close(self):
+        self._sock.close()    
