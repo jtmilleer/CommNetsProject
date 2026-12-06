@@ -4,6 +4,10 @@ WINS = [(0,1,2),(3,4,5),(6,7,8),(0,3,6),(1,4,7),(2,5,8),(0,4,8),(2,4,6)]
 class Game:
 
     def __init__(self):
+        self.reset()
+
+    def reset(self):
+        """Start a new game in place, so every reference to this Game sees it."""
         self.board = [" "] * 9
         self.turn = "X"
         self.winner = None  # "X", "O", "Tie", or None while playing
