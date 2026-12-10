@@ -1,6 +1,6 @@
 import socket
 import sys
-
+import os
 
 def main(host, port):
     with socket.create_connection((host, port)) as sock:
