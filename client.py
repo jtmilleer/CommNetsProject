@@ -4,12 +4,14 @@ import queue
 import threading
 import json
 import os
+
+
 from dotenv import load_dotenv
 from encryption import encrypt_message, decrypt_message
 from cryptography.exceptions import InvalidTag
 
 load_dotenv()
-CHAT_KEY = bytes.fromhex(os.environ("CHAT_KEY"))
+CHAT_KEY = bytes.fromhex(os.environ["CHAT_KEY"])
 
 def main(host, port):
     with socket.create_connection((host, port)) as sock:
@@ -91,24 +93,24 @@ class ServerConnection:
                 if (self._chat_token is not None and not self._chat_ready.is_set()):
                     self._udp_sock.send(b"R" + self._chat_token)
         
-                    packet = self._udp_sock.recv(4096)
+                packet = self._udp_sock.recv(4096)
         
-                    # Registration acknowledgement
-                    if packet == b"A":
-                        self._chat_ready.set()
-                        continue
+                # Registration acknowledgement
+                if packet == b"A":
+                    self._chat_ready.set()
+                    continue
         
-                    # Encrypted chat message
-                    if packet.startswith(b"C"):
-                        encrypted_message = packet[1:]
+                # Encrypted chat message
+                if packet.startswith(b"C"):
+                    encrypted_message = packet[1:]
         
-                        try:
-                            message = decrypt_message(encrypted_message,CHAT_KEY)
+                    try:
+                        message = decrypt_message(encrypted_message,CHAT_KEY)
         
-                            self._queue.put({"type": "chat","message": message})
+                        self._queue.put({"type": "chat","message": message})
         
-                        except (InvalidTag, ValueError):
-                            print("Invalid encrypted message")
+                    except (InvalidTag, ValueError):
+                        print("Invalid encrypted message")
         
             except socket.timeout:
                 continue
