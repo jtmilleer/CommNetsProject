@@ -4,6 +4,12 @@ import queue
 import threading
 import json
 import os
+from dotenv import load_dotenv
+from encryption import encrypt_message, decrypt_message
+from cryptography.exceptions import InvalidTag
+
+load_dotenv()
+CHAT_KEY = bytes.fromhex(os.environ("CHAT_KEY"))
 
 def main(host, port):
     with socket.create_connection((host, port)) as sock:
@@ -24,8 +30,13 @@ if __name__ == "__main__":
 
 class ServerConnection:
     def __init__ (self,host,port):
+        #TCP socket connection to the server
         self._sock = socket.create_connection((host,port))
         self._queue = queue.Queue()
+
+        
+
+
         self._reader = threading.Thread(target=self._read_loop, daemon=True)
         self._reader.start()
 
