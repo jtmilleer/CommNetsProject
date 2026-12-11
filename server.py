@@ -116,7 +116,17 @@ def main(port):
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     server.bind(("0.0.0.0", port))
     server.listen()
-    print(f"Listening on port {port}")
+
+    # Start a separate thread to handle UDP chat messages
+    udp_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    udp_socket.bind(("0.0.0.0", port))
+
+    # Start a thread to relay chat messages
+    threading.Thread(target=relay_chat, args=(udp_socket,), daemon=True).start()
+
+    print(f"TCP listening on port {port}")
+    print(f"UDP listening on port {port}")
+    
     while True:
         conn, addr = server.accept()
         threading.Thread(target=handle, args=(conn, addr), daemon=True).start()
