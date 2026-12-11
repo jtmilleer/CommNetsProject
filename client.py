@@ -57,6 +57,7 @@ class ServerConnection:
        for line in self._sock.makefile("r"):
            msg = json.loads(line)
 
+            # Allow the server to associate a player's UDP socket with their existing TCP session.
            if msg.get("type") == "welcome":
                token = msg.get("chat_token")
 
@@ -68,6 +69,17 @@ class ServerConnection:
 
     def send(self,msg):
         self._sock.sendall((json.dumps(msg) + "\n").encode())
+
+    def send_chat(self, msg):
+        if not self._chat_ready.is_set():
+            raise RuntimeError("Chat is not ready yet. Please wait for the welcome message.")
+
+        encrypted_message = encrypt_message(msg, CHAT_KEY)
+
+        # Send the encrypted message over UDP with a "C" prefix
+        # b"C" is a single byte indicating that this UDP packet contains a chat message. 
+        # It allows the server to distinguish chat messages from registration messages.
+        self._udp_sock.send(b"C" + encrypted_message)
 
     def receive(self):
         incoming_messages = []
