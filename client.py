@@ -55,7 +55,15 @@ class ServerConnection:
 
     def _read_loop(self):
        for line in self._sock.makefile("r"):
-           self._queue.put(json.loads(line))
+           msg = json.loads(line)
+
+           if msg.get("type") == "welcome":
+               token = msg.get("chat_token")
+
+               if token is not None:
+                   self._chat_token = bytes.fromhex(token)
+           
+           self._queue.put(msg)
            
 
     def send(self,msg):
