@@ -55,7 +55,6 @@ class TicTacToeGUI:
                     self.send_button.config(state=tk.NORMAL)
 
                     self._append_chat("System",f"Welcome! You are Player {self._player_letter}.")
-
             case 'state':
                 self._game_state = msg['game_state']
             case 'chat':
@@ -88,6 +87,49 @@ class TicTacToeGUI:
 
     def restart(self):
         self._server.send({'type': 'restart'})
+
+    # -----------------------------------------
+    # Chat functionality
+    # -----------------------------------------
+
+    def _send_chat(self, event=None):
+        message = self.chat_input.get().strip()
+
+        if not message:
+            return
+
+        if len(message.encode("utf-8")) > 1000:
+            self._append_chat("System", "Message is too long.")
+            return
+
+        try:
+            # Encrypt and send through client.py
+            self._server.send_chat(message)
+
+        except (RuntimeError, OSError) as error:
+            self._append_chat("System", str(error))
+            return
+
+        # Display our own outgoing message
+        self._append_chat("You", message)
+
+        # Clear the input field
+        self.chat_input.delete(0, tk.END)
+
+    def _append_chat(self, sender, message):
+        # Temporarily enable editing
+        self.chat_history.config(state=tk.NORMAL)
+
+        # Insert sender and message
+        self.chat_history.insert(tk.END, f"{sender}: ", sender)
+
+        self.chat_history.insert(tk.END, f"{message}\n\n")
+
+        # Make chat history read-only again
+        self.chat_history.config(state=tk.DISABLED)
+
+        # Automatically scroll to newest message
+        self.chat_history.see(tk.END)
 
     def _poll(self):
         for msg in self._server.receive():
