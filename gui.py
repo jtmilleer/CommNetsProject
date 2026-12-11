@@ -131,24 +131,174 @@ class TicTacToeGUI:
         # Automatically scroll to newest message
         self.chat_history.see(tk.END)
 
+
+    # Poll incoming TCP and UDP messages from the server and handle them accordingly
     def _poll(self):
         for msg in self._server.receive():
             self.handle(msg)
         self._root.after(50, self._poll)
 
     def _build_widgets(self):
-        self.status = tk.Label(self._root, text='Connecting...', font=('Arial', 16))
-        self.status.grid(row=0, column=0, columnspan=3)
+         # Game container
+        game_frame = tk.Frame(self._root, padx=15, pady=15)
+        game_frame.grid(row=0, column=0, sticky="n")
+
+        # Chat container
+        chat_frame = tk.Frame(self._root, padx=15, pady=15)
+        chat_frame.grid(row=0, column=1, sticky="nsew")
+
+        self._root.columnconfigure(1, weight=1)
+        self._root.rowconfigure(0, weight=1)
+
+        # -------------------------------------
+        # Tic Tac Toe board
+        # -------------------------------------
+
+        self.status = tk.Label(
+            game_frame,
+            text="Connecting...",
+            font=("Arial", 16)
+        )
+
+        self.status.grid(
+            row=0, column=0, columnspan=3, pady=(0, 5)
+        )
+
+        self.player_label = tk.Label(
+            game_frame,
+            text="Waiting for player assignment...",
+            font=("Arial", 10)
+        )
+
+        self.player_label.grid(
+            row=1, column=0, columnspan=3, pady=(0, 10)
+        )
 
         self.buttons = []
+
         for i in range(9):
-            b = tk.Button(self._root, text=' ', font=('Arial', 32), width=3, height=1,
-                          command=lambda i=i: self.click(i))
-            b.grid(row=1 + i // 3, column=i % 3)
+            b = tk.Button(
+                game_frame,
+                text=" ",
+                font=("Arial", 32),
+                width=3,
+                height=1,
+                command=lambda i=i: self.click(i)
+            )
+
+            b.grid(
+                row=2 + i // 3,
+                column=i % 3
+            )
+
             self.buttons.append(b)
 
-        tk.Button(self._root, text='New game', command=self.restart).grid(
-            row=4, column=0, columnspan=3)
+        tk.Button(
+            game_frame,
+            text="New game",
+            command=self.restart
+        ).grid(
+            row=5,
+            column=0,
+            columnspan=3,
+            pady=10,
+            sticky="ew"
+        )
+
+        # -------------------------------------
+        # Chatroom
+        # -------------------------------------
+
+        tk.Label(
+            chat_frame,
+            text="Live Chat",
+            font=("Arial", 16, "bold")
+        ).grid(
+            row=0,
+            column=0,
+            columnspan=2,
+            pady=(0, 10)
+        )
+
+        # Scrollable chat history
+        self.chat_history = ScrolledText(
+            chat_frame,
+            width=35,
+            height=18,
+            font=("Arial", 11),
+            wrap=tk.WORD,
+            state=tk.DISABLED
+        )
+
+        self.chat_history.grid(
+            row=1,
+            column=0,
+            columnspan=2,
+            sticky="nsew",
+            pady=(0, 10)
+        )
+
+        # Different colors for message senders
+        self.chat_history.tag_config(
+            "You",
+            foreground="blue",
+            font=("Arial", 11, "bold")
+        )
+
+        self.chat_history.tag_config(
+            "Opponent",
+            foreground="red",
+            font=("Arial", 11, "bold")
+        )
+
+        self.chat_history.tag_config(
+            "System",
+            foreground="gray",
+            font=("Arial", 11, "italic")
+        )
+
+        # Message input field
+        self.chat_input = tk.Entry(
+            chat_frame,
+            font=("Arial", 11),
+            state=tk.DISABLED
+        )
+
+        self.chat_input.grid(
+            row=2,
+            column=0,
+            sticky="ew",
+            padx=(0, 5)
+        )
+
+        # Press Enter to send
+        self.chat_input.bind("<Return>", self._send_chat)
+
+        # Send button
+        self.send_button = tk.Button(
+            chat_frame,
+            text="Send",
+            command=self._send_chat,
+            state=tk.DISABLED
+        )
+
+        self.send_button.grid(row=2, column=1)
+
+        # Encryption information
+        tk.Label(
+            chat_frame,
+            text="AES-GCM Encrypted Chat | UDP",
+            font=("Arial", 9),
+            fg="green"
+        ).grid(
+            row=3,
+            column=0,
+            columnspan=2,
+            pady=(8, 0)
+        )
+
+        chat_frame.columnconfigure(0, weight=1)
+        chat_frame.rowconfigure(1, weight=1)
 
 
 
@@ -160,6 +310,11 @@ if __name__ == '__main__':
 
     root = tk.Tk()
     root.title("Tic Tac Toe")
+    root.minsize(650, 400)
+
     TicTacToeGUI(root, conn)
 
-    root.mainloop()
+    try:
+        root.mainloop()
+    finally:
+        conn.close()
