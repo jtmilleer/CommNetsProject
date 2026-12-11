@@ -44,8 +44,22 @@ class TicTacToeGUI:
         match msg['type']:
             case 'welcome':
                 self._player_letter = msg['player_letter']
+
+                if self._player_letter is None:
+                    self.player_label.config(text="Spectator")
+                    self._append_chat("System", "Spectators cannot send chat messages.")
+                else:
+                    self.player_label.config(text=f"You are Player {self._player_letter}")
+
+                    self.chat_input.config(state=tk.NORMAL)
+                    self.send_button.config(state=tk.NORMAL)
+
+                    self._append_chat("System",f"Welcome! You are Player {self._player_letter}.")
+
             case 'state':
                 self._game_state = msg['game_state']
+            case 'chat':
+                self._append_chat("Opponent", msg['message'])
             case _:
                 pass
         self.refresh()
