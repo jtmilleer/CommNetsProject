@@ -126,6 +126,12 @@ class ServerConnection:
                 return incoming_messages
 
     def close(self):
+        # indicates that the connection is closed and stops the chat read loop. 
+        # Tells threads to stop listening for incoming messages and exit gracefully.
+        self._closed.set()
+
+        self._udp_sock.close()
+        
         try:
             self._sock.shutdown(socket.SHUT_RDWR)
         except OSError:
