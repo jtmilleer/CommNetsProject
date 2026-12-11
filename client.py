@@ -34,11 +34,24 @@ class ServerConnection:
         self._sock = socket.create_connection((host,port))
         self._queue = queue.Queue()
 
-        
+        #UDP socket connection to the server
+        self._udp_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
+        self._udp_sock.connect((host,port))
+        self._udp_sock.settimeout(1.0)  # Set a timeout for UDP socket operations
 
+        self._chat_token = None
+        self._chat_ready = threading.Event()
+        self._closed = threading.Event()
+
+        #TCP receiving thread
         self._reader = threading.Thread(target=self._read_loop, daemon=True)
+
+        #UDP receiving thread
+        self._chat_reader = threading.Thread(target=self._chat_read_loop, daemon=True)
+
         self._reader.start()
+        self._chat_reader.start()
 
     def _read_loop(self):
        for line in self._sock.makefile("r"):
