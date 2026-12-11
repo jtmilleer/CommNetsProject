@@ -81,6 +81,42 @@ class ServerConnection:
         # It allows the server to distinguish chat messages from registration messages.
         self._udp_sock.send(b"C" + encrypted_message)
 
+
+    # This method runs in a separate thread and continuously listens for incoming UDP packets from the server.
+    def _chat_read_loop(self):
+        while not self._closed.is_set():
+            try:
+                # Register the UDP socket with the server.
+                # Retry until an acknowledgement is received.
+                if (self._chat_token is not None and not self._chat_ready.is_set()):
+                    self._udp_sock.send(b"R" + self._chat_token)
+        
+                    packet = self._udp_sock.recv(4096)
+        
+                    # Registration acknowledgement
+                    if packet == b"A":
+                        self._chat_ready.set()
+                        continue
+        
+                    # Encrypted chat message
+                    if packet.startswith(b"C"):
+                        encrypted_message = packet[1:]
+        
+                        try:
+                            message = decrypt_message(encrypted_message,CHAT_KEY)
+        
+                            self._queue.put({"type": "chat","message": message})
+        
+                        except (InvalidTag, ValueError):
+                            print("Invalid encrypted message")
+        
+            except socket.timeout:
+                continue
+        
+            except OSError:
+                break
+
+
     def receive(self):
         incoming_messages = []
         while True:
